@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RobloxAI — Script Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#050810;--panel:#0c1325;--border:#1a2a4a;--accent:#00d4ff;--accent2:#ff3a6e;--accent3:#7c3aed;--text:#c8d8f0;--dim:#4a6080;--green:#00ff88}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(0,212,255,0.06) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(124,58,237,0.08) 0%,transparent 60%);pointer-events:none;z-index:0}
+.grid{position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* MODAL */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,0.94);backdrop-filter:blur(12px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(–panel);border:1px solid var(–accent);border-radius:8px;padding:40px 32px;width:100%;max-width:440px;position:relative;box-shadow:0 0 60px rgba(0,212,255,0.15)}
+.mbox::before{content:’’;position:absolute;top:-1px;left:10%;right:10%;height:2px;background:linear-gradient(90deg,transparent,var(–accent),transparent)}
+.mlogo{text-align:center;margin-bottom:26px}
+.mlogo .ico{font-size:44px;display:block;margin-bottom:10px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 20px var(–accent))}50%{filter:drop-shadow(0 0 40px var(–accent))}}
+.mlogo h1{font-family:‘Orbitron’,sans-serif;font-size:24px;font-weight:900;letter-spacing:4px;background:linear-gradient(135deg,var(–accent),var(–accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.mlogo p{color:var(–dim);font-size:11px;letter-spacing:2px;margin-top:5px;text-transform:uppercase}
+.mlabel{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(–accent);margin-bottom:7px;display:block}
+.minput{width:100%;background:rgba(0,0,0,0.45);border:1px solid var(–border);border-radius:4px;padding:13px 15px;color:var(–text);font-family:‘Share Tech Mono’,monospace;font-size:13px;letter-spacing:1px;outline:none;transition:all .3s;margin-bottom:7px}
+.minput:focus{border-color:var(–accent);box-shadow:0 0 20px rgba(0,212,255,.1)}
+.mhint{font-size:11px;color:var(–dim);margin-bottom:20px;line-height:1.7}
+.mhint a{color:var(–accent);text-decoration:none}
+.mbtn{width:100%;background:linear-gradient(135deg,var(–accent),var(–accent3));border:none;border-radius:4px;padding:15px;color:#000;font-family:‘Orbitron’,sans-serif;font-size:12px;font-weight:700;letter-spacing:3px;cursor:pointer;transition:all .3s;text-transform:uppercase}
+.mbtn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,212,255,.3)}
+.merr{color:var(–accent2);font-size:12px;margin-top:10px;text-align:center;display:none}
+
+/* APP */
+#app{display:none;flex-direction:column;height:100vh}
+header{padding:14px 20px;border-bottom:1px solid var(–border);display:flex;align-items:center;justify-content:space-between;background:rgba(5,8,16,.9);flex-shrink:0;position:relative;z-index:10}
+.hlogo{display:flex;align-items:center;gap:10px}
+.hlogo h1{font-family:‘Orbitron’,sans-serif;font-size:15px;font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,var(–accent),var(–accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.pill{display:flex;align-items:center;gap:7px;background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.2);border-radius:20px;padding:5px 12px;font-size:10px;color:var(–green);letter-spacing:1px;text-transform:uppercase}
+.dot{width:6px;height:6px;border-radius:50%;background:var(–green);box-shadow:0 0 8px var(–green);animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.blogout{background:transparent;border:1px solid var(–border);border-radius:3px;padding:6px 12px;color:var(–dim);font-size:10px;cursor:pointer;font-family:‘Rajdhani’,sans-serif;text-transform:uppercase;transition:all .2s}
+.blogout:hover{border-color:var(–accent2);color:var(–accent2)}
+
+.layout{display:flex;flex:1;overflow:hidden;position:relative;z-index:2}
+.sidebar{width:260px;border-right:1px solid var(–border);padding:14px;overflow-y:auto;background:rgba(8,13,26,.6);display:flex;flex-direction:column;gap:14px;flex-shrink:0}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(–border)}
+.sec{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(–dim);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.sec::after{content:’’;flex:1;height:1px;background:var(–border)}
+.tpl{background:rgba(0,0,0,.3);border:1px solid var(–border);border-radius:4px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:9px;margin-bottom:4px;transition:all .2s}
+.tpl:hover{border-color:var(–accent);background:rgba(0,212,255,.05);transform:translateX(3px)}
+.tpl.active{border-color:var(–accent);background:rgba(0,212,255,.08)}
+.tpl h3{font-size:12px;font-weight:600;color:var(–text);margin-bottom:1px}
+.tpl p{font-size:10px;color:var(–dim)}
+select{background:rgba(0,0,0,.45);border:1px solid var(–border);border-radius:3px;padding:8px 10px;color:var(–text);font-family:‘Rajdhani’,sans-serif;font-size:13px;outline:none;width:100%;margin-bottom:6px;cursor:pointer}
+select:focus{border-color:var(–accent)}
+.togrow{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(26,42,74,.4)}
+.toglbl{font-size:12px;color:var(–text)}
+.tog{width:32px;height:17px;border-radius:9px;cursor:pointer;position:relative;transition:background .25s;flex-shrink:0}
+.tog.on{background:var(–accent3)}.tog:not(.on){background:var(–border)}
+.tog::after{content:’’;position:absolute;top:2px;width:13px;height:13px;background:#fff;border-radius:50%;transition:left .22s}
+.tog.on::after{left:17px}.tog:not(.on)::after{left:2px}
+.histitem{background:rgba(0,0,0,.22);border:1px solid var(–border);border-radius:3px;padding:6px 9px;cursor:pointer;margin-bottom:4px}
+.histitem:hover{border-color:rgba(0,212,255,.3)}
+.histtitle{font-size:11px;color:var(–text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.histmeta{font-size:10px;color:var(–dim);font-family:monospace;margin-top:1px}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.promptsec{padding:16px 18px 0;flex-shrink:0}
+.prompthdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.prompttitle{font-family:‘Orbitron’,sans-serif;font-size:10px;letter-spacing:2px;color:var(–accent)}
+textarea{width:100%;background:rgba(0,0,0,.38);border:1px solid var(–border);border-radius:4px;padding:11px 13px;color:var(–text);font-family:‘Rajdhani’,sans-serif;font-size:14px;line-height:1.6;resize:vertical;min-height:85px;max-height:150px;outline:none;transition:border-color .2s}
+textarea:focus{border-color:var(–accent)}
+textarea::placeholder{color:var(–dim)}
+.abar{display:flex;align-items:center;gap:9px;margin-top:9px;padding-bottom:12px;border-bottom:1px solid var(–border);flex-wrap:wrap}
+.bgen{background:linear-gradient(135deg,var(–accent),var(–accent3));border:none;border-radius:3px;padding:11px 20px;color:#000;font-family:‘Orbitron’,sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s}
+.bgen:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,212,255,.25)}
+.bgen:disabled{opacity:.5;cursor:not-allowed}
+.bclr{background:transparent;border:1px solid var(–border);border-radius:3px;padding:11px 14px;color:var(–dim);font-family:‘Rajdhani’,sans-serif;font-size:12px;cursor:pointer;transition:all .2s}
+.bclr:hover{border-color:var(–accent2);color:var(–accent2)}
+.badge{display:flex;align-items:center;gap:6px;font-size:11px;color:var(–dim)}
+.bdot{width:6px;height:6px;border-radius:50%;background:var(–accent3);box-shadow:0 0 8px var(–accent3)}
+.outsec{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:12px 18px 16px}
+.outhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-shrink:0}
+.outtitle{font-family:‘Orbitron’,sans-serif;font-size:10px;letter-spacing:3px;color:var(–dim)}
+.outacts{display:flex;gap:5px}
+.bact{background:rgba(0,0,0,.3);border:1px solid var(–border);border-radius:3px;padding:5px 11px;color:var(–dim);font-size:11px;cursor:pointer;transition:all .18s;font-family:‘Rajdhani’,sans-serif}
+.bact:hover{border-color:var(–accent);color:var(–accent)}
+.bact.cp{border-color:var(–green);color:var(–green)}
+.codewrap{flex:1;overflow:hidden;border:1px solid var(–border);border-radius:4px;background:rgba(0,0,0,.42);display:flex;flex-direction:column;position:relative}
+.codebar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(–border);background:rgba(0,0,0,.3);flex-shrink:0}
+.dr{width:9px;height:9px;border-radius:50%;background:#ff5f57;display:inline-block}
+.dy{width:9px;height:9px;border-radius:50%;background:#ffbd2e;display:inline-block}
+.dg{width:9px;height:9px;border-radius:50%;background:#28c840;display:inline-block}
+.fname{margin-left:7px;font-size:11px;color:var(–dim);font-family:monospace}
+.codeout{flex:1;overflow-y:auto;padding:15px;font-family:‘Share Tech Mono’,monospace;font-size:13px;line-height:1.75;color:#a8c4e0;white-space:pre-wrap;word-break:break-word}
+.codeout::-webkit-scrollbar{width:4px}
+.codeout::-webkit-scrollbar-thumb{background:var(–border);border-radius:2px}
+.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(–dim);text-align:center;padding:40px}
+.ph h3{font-family:‘Orbitron’,sans-serif;font-size:12px;letter-spacing:3px}
+.lov{position:absolute;inset:0;background:rgba(5,8,16,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:15px;border-radius:4px;z-index:10}
+.lov.on{display:flex}
+.spinner{width:44px;height:44px;border-radius:50%;border:2px solid var(–border);border-top-color:var(–accent);animation:spin .85s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ltxt{font-family:‘Share Tech Mono’,monospace;font-size:11px;color:var(–accent);letter-spacing:3px;animation:blink 1.4s ease-in-out infinite}
+.errbox{color:var(–accent2);font-family:‘Share Tech Mono’,monospace;padding:18px;line-height:1.7}
+.kw{color:#c792ea}.str{color:#c3e88d}.num{color:#f78c6c}.cmt{color:#546e7a;font-style:italic}.api{color:#82aaff}
+@media(max-width:680px){.sidebar{display:none}}
+</style>
+
+</head>
+<body>
+<div class="grid"></div>
+
+<div id="modal">
+  <div class="mbox">
+    <div class="mlogo">
+      <span class="ico">🎮</span>
+      <h1>ROBLOX AI</h1>
+      <p>Script Generator · Powered by Claude</p>
+    </div>
+    <label class="mlabel">Clé API Anthropic</label>
+    <input type="password" id="apikey" class="minput" placeholder="sk-ant-api03-..."/>
+    <p class="mhint">
+      Obtenez votre clé sur <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+      Stockée uniquement dans votre navigateur.
+    </p>
+    <button class="mbtn" onclick="connect()">⚡ SE CONNECTER</button>
+    <p class="merr" id="merr"></p>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="hlogo">
+      <span style="font-size:20px;filter:drop-shadow(0 0 10px #00d4ff)">🎮</span>
+      <h1>ROBLOX AI</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="pill"><span class="dot"></span>Claude Connecté</div>
+      <button class="blogout" onclick="logout()">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div><div class="sec">Templates</div><div id="tpls"></div></div>
+      <div>
+        <div class="sec">Options</div>
+        <select id="stype"><option value="Script">📄 Script (Server)</option><option value="LocalScript">🖥️ LocalScript</option><option value="ModuleScript">📦 ModuleScript</option></select>
+        <select id="slevel"><option value="débutant">🟢 Débutant</option><option value="intermédiaire" selected>🟡 Intermédiaire</option><option value="avancé">🔴 Avancé</option></select>
+        <select id="slang"><option value="lua">🌙 Lua</option><option value="luau" selected>⚡ Luau</option></select>
+      </div>
+      <div>
+        <div class="sec">Préférences</div>
+        <div class="togrow"><span class="toglbl">Commentaires</span><div class="tog on" id="tcom" onclick="this.classList.toggle('on')"></div></div>
+        <div class="togrow"><span class="toglbl">Gestion erreurs (pcall)</span><div class="tog on" id="tpcall" onclick="this.classList.toggle('on')"></div></div>
+        <div class="togrow"><span class="toglbl">Optimisé performances</span><div class="tog" id="toptim" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div><div class="sec">Historique</div><div id="hist"><p style="font-size:11px;color:var(--dim);text-align:center;padding:8px">Aucun script</p></div></div>
+    </aside>
+
+```
+<div class="main">
+  <div class="promptsec">
+    <div class="prompthdr">
+      <span class="prompttitle">DÉCRIRE LE SCRIPT</span>
+      <span style="font-family:monospace;font-size:11px;color:var(--dim)" id="cc">0 / 1000</span>
+    </div>
+    <textarea id="prompt" maxlength="1000"
+      placeholder="Ex: Un panel avec un bouton qui envoie un message dans le chat..."
+      oninput="document.getElementById('cc').textContent=this.value.length+' / 1000'"
+      onkeydown="if(event.ctrlKey&&event.key==='Enter')gen()"></textarea>
+    <div class="abar">
+      <button class="bgen" id="bgen" onclick="gen()"><span>⚡</span><span id="btxt">GÉNÉRER</span></button>
+      <button class="bclr" onclick="clearAll()">Effacer</button>
+      <div class="badge"><span class="bdot"></span>Claude AI</div>
+    </div>
+  </div>
+  <div class="outsec">
+    <div class="outhdr">
+      <span class="outtitle">Script Généré</span>
+      <div class="outacts">
+        <button class="bact" id="bcopy" onclick="copyCode()">📋 Copier</button>
+        <button class="bact" onclick="downloadCode()">💾 Télécharger</button>
+      </div>
+    </div>
+    <div class="codewrap">
+      <div class="codebar"><span class="dr"></span><span class="dy"></span><span class="dg"></span><span class="fname" id="fname">script.luau</span></div>
+      <div class="lov" id="lov"><div class="spinner"></div><span class="ltxt">GÉNÉRATION EN COURS...</span></div>
+      <div class="codeout" id="cout">
+        <div class="ph"><span style="font-size:42px;opacity:.28">🚀</span><h3>PRÊT À CODER</h3><p style="font-size:13px;line-height:1.6;max-width:260px">Décris ton script ou choisis un template, puis clique sur Générer.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<script>
+// ⚠️ Remplace cette URL par l'URL de ton backend Render après déploiement
+const BACKEND = window.location.origin;
+
+const TEMPLATES=[
+  {icon:"🌀",title:"Téléportation",desc:"Effets + animation",prompt:"Crée un système de téléportation avec effet de particules et animation de fondu."},
+  {icon:"💰",title:"Monnaie In-Game",desc:"Leaderboard + DataStore",prompt:"Crée un système de monnaie in-game avec leaderboard, gain par temps et DataStore."},
+  {icon:"🚪",title:"Porte Automatique",desc:"Proximité + tween",prompt:"Crée une porte qui s'ouvre quand un joueur s'approche avec tween et son."},
+  {icon:"⏱️",title:"Timer Countdown",desc:"SurfaceGui + recharge",prompt:"Crée un timer countdown sur SurfaceGui qui se recharge toutes les 60 secondes."},
+  {icon:"💀",title:"Kill Brick",desc:"Toucher + respawn",prompt:"Crée un kill brick qui tue le joueur avec particules et respawn."},
+  {icon:"⚡",title:"Speed Boost",desc:"Boost + cooldown",prompt:"Crée un speedboost x2 pendant 5s quand on touche une part, avec cooldown."},
+  {icon:"🛒",title:"Shop GUI",desc:"Interface boutique",prompt:"Crée un shop GUI avec items à acheter avec la monnaie du jeu."},
+  {icon:"💬",title:"Chat Custom",desc:"Filtre + badges",prompt:"Crée un chat custom avec filtre et badges colorés selon le rang."},
+  {icon:"🏃",title:"Dash / Esquive",desc:"Mouvement rapide",prompt:"Crée un dash avec cooldown 3s et effet de traînée visuelle."},
+  {icon:"🎯",title:"Admin Commands",desc:"Commandes admin",prompt:"Crée des commandes admin : kick, ban, speed, jump, fly avec vérification de rôle."},
+];
+
+let KEY='',currentCode='',history=[];
+
+const tplEl=document.getElementById('tpls');
+TEMPLATES.forEach((t,i)=>{
+  const d=document.createElement('div');
+  d.className='tpl';
+  d.innerHTML=`<span style="font-size:16px">${t.icon}</span><div><h3>${t.title}</h3><p>${t.desc}</p></div>`;
+  d.onclick=()=>{
+    document.querySelectorAll('.tpl').forEach(x=>x.classList.remove('active'));
+    d.classList.add('active');
+    document.getElementById('prompt').value=t.prompt;
+    document.getElementById('cc').textContent=t.prompt.length+' / 1000';
+  };
+  tplEl.appendChild(d);
+});
+
+function connect(){
+  const k=document.getElementById('apikey').value.trim();
+  if(!k.startsWith('sk-ant')){
+    const e=document.getElementById('merr');
+    e.textContent='❌ La clé doit commencer par sk-ant...';
+    e.style.display='block';
+    setTimeout(()=>e.style.display='none',3000);
+    return;
+  }
+  KEY=k;
+  document.getElementById('modal').style.display='none';
+  document.getElementById('app').style.display='flex';
+}
+function logout(){
+  KEY='';currentCode='';
+  document.getElementById('app').style.display='none';
+  document.getElementById('modal').style.display='flex';
+  document.getElementById('apikey').value='';
+}
+document.getElementById('apikey').addEventListener('keydown',e=>{if(e.key==='Enter')connect();});
+
+async function gen(){
+  const p=document.getElementById('prompt').value.trim();
+  if(!p||!KEY)return;
+  const btn=document.getElementById('bgen');
+  const stype=document.getElementById('stype').value;
+  const slevel=document.getElementById('slevel').value;
+  const slang=document.getElementById('slang').value;
+  const com=document.getElementById('tcom').classList.contains('on');
+  const pc=document.getElementById('tpcall').classList.contains('on');
+  const op=document.getElementById('toptim').classList.contains('on');
+
+  btn.disabled=true;
+  document.getElementById('btxt').textContent='GÉNÉRATION...';
+  document.getElementById('lov').classList.add('on');
+  document.getElementById('cout').innerHTML='';
+  currentCode='';
+
+  const sys=`Tu es un expert Roblox Studio développeur ${slang}.
+Génère UNIQUEMENT du code ${slang} fonctionnel pour Roblox Studio.
+Type: ${stype}. Niveau: ${slevel}.
+${com?'Commente en français.':'Pas de commentaires.'}
+${pc?'Utilise pcall pour les erreurs.':''}
+${op?'Optimise les performances.':''}
+Réponds UNIQUEMENT avec le code brut. Pas de backticks, pas d'explication.`;
+
+  try{
+    const res=await fetch(`${BACKEND}/api/generate`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':KEY},
+      body:JSON.stringify({
+        model:'claude-opus-4-5',
+        max_tokens:2048,
+        system:sys,
+        messages:[{role:'user',content:`Script Roblox: ${p}`}]
+      })
+    });
+    const data=await res.json();
+    if(!res.ok)throw new Error(data?.error?.message||`HTTP ${res.status}`);
+    const raw=data?.content?.[0]?.text??'';
+    if(!raw)throw new Error('Réponse vide');
+    const clean=raw.replace(/^```[\w]*\n?/m,'').replace(/\n?```$/m,'').trim();
+    currentCode=clean;
+    document.getElementById('cout').innerHTML=highlight(clean);
+    document.getElementById('fname').textContent=stype.toLowerCase()+(slang==='luau'?'.luau':'.lua');
+    addHist(p,clean,stype);
+  }catch(e){
+    document.getElementById('cout').innerHTML=`<div class="errbox"><div style="font-size:16px;margin-bottom:9px">⚠️ ERREUR</div><div style="font-size:13px">${e.message}</div></div>`;
+  }finally{
+    btn.disabled=false;
+    document.getElementById('btxt').textContent='GÉNÉRER';
+    document.getElementById('lov').classList.remove('on');
+  }
+}
+
+function highlight(code){
+  let h=code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  h=h.replace(/(--[^\n]*)/g,'<span class="cmt">$1</span>');
+  h=h.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g,'<span class="str">$1</span>');
+  ['local','function','end','if','then','else','elseif','for','do','while','repeat','until','return','true','false','nil','and','or','not','in','break','continue','self'].forEach(k=>{
+    h=h.replace(new RegExp(`\\b(${k})\\b`,'g'),'<span class="kw">$1</span>');
+  });
+  h=h.replace(/\b(\d+\.?\d*)\b/g,'<span class="num">$1</span>');
+  ['game','workspace','script','Players','RunService','TweenService','Debris','ReplicatedStorage','ServerStorage','UserInputService','Instance','Vector3','CFrame','Color3','UDim2','task','math','table','string'].forEach(a=>{
+    h=h.replace(new RegExp(`\\b(${a})\\b`,'g'),'<span class="api">$1</span>');
+  });
+  return h;
+}
+
+function copyCode(){
+  if(!currentCode)return;
+  navigator.clipboard.writeText(currentCode).then(()=>{
+    const b=document.getElementById('bcopy');
+    b.textContent='✅ Copié!';b.classList.add('cp');
+    setTimeout(()=>{b.textContent='📋 Copier';b.classList.remove('cp');},2000);
+  });
+}
+function downloadCode(){
+  if(!currentCode)return;
+  const st=document.getElementById('stype').value;
+  const ext=document.getElementById('slang').value==='luau'?'.luau':'.lua';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([currentCode],{type:'text/plain'}));
+  a.download=st.toLowerCase()+ext;a.click();
+}
+function clearAll(){
+  document.getElementById('prompt').value='';
+  document.getElementById('cc').textContent='0 / 1000';
+  currentCode='';
+  document.getElementById('cout').innerHTML='<div class="ph"><span style="font-size:42px;opacity:.28">🚀</span><h3>PRÊT À CODER</h3><p style="font-size:13px;line-height:1.6;max-width:260px">Décris ton script ou choisis un template, puis clique sur Générer.</p></div>';
+  document.getElementById('fname').textContent='script.luau';
+  document.querySelectorAll('.tpl').forEach(x=>x.classList.remove('active'));
+}
+function addHist(prompt,code,type){
+  history.unshift({prompt:prompt.slice(0,45),code,type,time:new Date().toLocaleTimeString()});
+  if(history.length>10)history.pop();
+  document.getElementById('hist').innerHTML=history.map((h,i)=>`
+    <div class="histitem" onclick="loadHist(${i})">
+      <div class="histtitle">${h.type} · ${h.prompt}</div>
+      <div class="histmeta">${h.time}</div>
+    </div>`).join('');
+}
+function loadHist(i){
+  const h=history[i];
+  document.getElementById('prompt').value=h.prompt;
+  currentCode=h.code;
+  document.getElementById('cout').innerHTML=highlight(h.code);
+}
+</script>
+
+</body>
+</html>
